@@ -1,3 +1,4 @@
+import { safeOrigin } from "../_shared/allowed-origin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -27,7 +28,7 @@ serve(async (req) => {
     if (customers.data.length === 0) throw new Error("Nessun cliente Stripe trovato per questo account");
     const customerId = customers.data[0].id;
 
-    const origin = req.headers.get("origin") || "https://vaultylink.app";
+    const origin = safeOrigin(req);
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: customerId,
       return_url: `${origin}/account`,

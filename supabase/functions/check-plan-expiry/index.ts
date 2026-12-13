@@ -25,6 +25,19 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? '';
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
+    // Only signed-in administrators may run expiry processing.
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: callerData } = token ? await supabase.auth.getUser(token) : { data: { user: null } };
+    const callerId = callerData?.user?.id;
+    const { data: isAdmin } = callerId
+      ? await supabase.rpc("has_role", { _user_id: callerId, _role: "admin" })
+      : { data: false };
+    if (!isAdmin) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const now = new Date();
     const twentyDaysFromNow = new Date(now.getTime() + 20 * 24 * 60 * 60 * 1000);
 

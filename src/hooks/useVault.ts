@@ -68,7 +68,7 @@ async function deriveKey(password: string, salt: BufferSource): Promise<CryptoKe
     { name: 'PBKDF2', salt, iterations: 100_000, hash: 'SHA-256' },
     raw,
     { name: 'AES-GCM', length: 256 },
-    true, // extractable so we can persist a short-lived session
+    false, // non-extractable: the key never leaves memory
     ['encrypt', 'decrypt']
   );
 }
@@ -78,30 +78,14 @@ async function deriveAccountKey(userId: string): Promise<CryptoKey> {
   return deriveKey(`vlk-account-v1:${userId}`, salt);
 }
 
-// ── Session persistence (50 min) ─────────────────────────────────────────────
-const SESSION_KEY = 'vl_session_v1';
-const SESSION_TTL_MS = 50 * 60 * 1000;
-
-async function persistSession(key: CryptoKey): Promise<void> {
-  try {
-    const jwk = await crypto.subtle.exportKey('jwk', key);
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ jwk, expiresAt: Date.now() + SESSION_TTL_MS }));
-  } catch { /* ignore */ }
-}
-
+// ── Session persistence ──────────────────────────────────────────────────────
+// The vault key is never written to browser storage: it lives only in memory
+// and the vault is reopened through the signed-in account (autoUnlock).
+async function persistSession(_key: CryptoKey): Promise<void> { /* in-memory only */ }
 function clearSession(): void {
-  try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem('vl_session_v1'); } catch { /* ignore legacy key */ }
 }
-
-async function restoreSession(): Promise<CryptoKey | null> {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const { jwk, expiresAt } = JSON.parse(raw);
-    if (!jwk || !expiresAt || Date.now() > expiresAt) { clearSession(); return null; }
-    return await crypto.subtle.importKey('jwk', jwk, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-  } catch { clearSession(); return null; }
-}
+async function restoreSession(): Promise<CryptoKey | null> { clearSession(); return null; }
 
 async function encrypt(data: unknown, key: CryptoKey): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -209,6 +193,7 @@ export function useVault(cloudEnabled = false) {
 
   // Read-only: fetch the account's cloud blob if it decrypts with the account key.
   const fetchDecryptableCloudBlob = async (userId: string, k: CryptoKey): Promise<string | null> => {
+    if (!cloudEnabledRef.current) return null; // cloud reads require an active Cloud Sync plan
     try {
       const { data } = await supabase.from('vault_data').select('encrypted_blob').eq('user_id', userId).maybeSingle();
       const b = data?.encrypted_blob;

@@ -3,6 +3,7 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import ReactMarkdown from 'react-markdown';
 import { LifeBuoy, Mail, Send, Square, ShieldCheck } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,11 @@ export default function SupportPage() {
   const { messages, sendMessage, status, stop, error } = useChat({
     transport: new DefaultChatTransport({
       api: ENDPOINT,
-      headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` },
+      headers: async (): Promise<Record<string, string>> => {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token ?? '';
+        return { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` };
+      },
     }),
   });
   const busy = status === 'submitted' || status === 'streaming';
@@ -75,7 +80,7 @@ export default function SupportPage() {
               );
             })}
             {status === 'submitted' && <p className="font-mono text-xs text-muted-foreground animate-pulse">L'assistente sta scrivendo…</p>}
-            {error && <p className="text-sm text-destructive">Assistente non disponibile al momento. Scrivi a info@vaultylink.com.</p>}
+            {error && <p className="text-sm text-destructive">Assistente non disponibile: accedi al tuo account per usarlo, oppure scrivi a info@vaultylink.com.</p>}
             <div ref={endRef} />
           </div>
           <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex items-end gap-2 border-t border-border p-3">

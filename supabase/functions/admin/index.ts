@@ -233,6 +233,12 @@ Deno.serve(async (req) => {
 
       case "set_plan": {
         const { user_id, plan, expires_at, auto_renew } = params;
+        if (user_id === caller.id) {
+          return new Response(JSON.stringify({ error: "Un amministratore non può modificare il proprio piano" }), {
+            status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (plan && !["yearly", "lifetime", "frozen", "free"].includes(plan)) throw new Error("Invalid plan");
         if (!plan) {
           // Remove plan
           await supabase.from("user_plans").delete().eq("user_id", user_id);
@@ -257,6 +263,19 @@ Deno.serve(async (req) => {
       case "send_email": {
         const { template: tpl, recipient: recipientEmail, subject: subj, body: bodyHtml } = params;
         if (!recipientEmail) throw new Error("recipient required");
+        // Only registered users of the app can receive admin emails.
+        const target = String(recipientEmail).trim().toLowerCase();
+        let registered = false;
+        for (let page = 1; page <= 20 && !registered; page++) {
+          const { data: list } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+          registered = !!list?.users.some((u) => u.email?.toLowerCase() === target);
+          if (!list || list.users.length < 1000) break;
+        }
+        if (!registered) {
+          return new Response(JSON.stringify({ error: "Il destinatario deve essere un utente registrato" }), {
+            status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
 
         let emailSubject = subj || '';
         let emailBody = bodyHtml || '';
