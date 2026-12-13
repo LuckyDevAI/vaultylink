@@ -1,3 +1,8 @@
+# Audit OMNI
+- [x] Rimuovere dalla Home la frase "Useremo server europei..." e verificarne l'assenza su desktop e mobile; compilazione OK.
+- [x] Controllare la conformità OMNI del codice e dello schema Cloud: esito parziale. Conservati prezzi Lifetime €49,90 e Cloud Sync €9,90/anno con 10 giorni gratuiti. Lacune principali: consenso versionato e tutorial, ticket con notifica al proprietario, eliminazione self-service, ruolo manager e protezione ultimo admin, audit amministrativo, 30 lingue complete, widget supporto globale, email aziendali ancora esposte e overflow mobile di /auth. 21 test superati; nessuna funzione o dato modificato durante l'audit.
+- [ ] Verificare provider Apple/Google, acquisti, ripristino store, biometria nativa e flussi con account temporaneo: richiede configurazioni, credenziali/dispositivi e gli adeguamenti funzionali mancanti; nessuna integrazione simulata.
+
 # Audit dipendenze e GitHub
 - [x] Applicare soltanto aggiornamenti compatibili: Capacitor 8.4.3, React Router 6.30.6, vite-plugin-pwa 0.21.2, Vite 5.4.21, Vitest 3.2.7, PostCSS 8.5.23, typescript-eslint 8.75.0 e dipendenze indirette; nessun major forzato o modifica funzionale.
 - [x] Ripetere gli audit e verificare compilazione, test e schermate: 21 test superati, build OK, Home/Sicurezza/Download/Supporto controllate senza errori console. Restano 14 avvisi nell’audit completo, inclusi quelli che richiedono major o una catena PWA non compatibile.
