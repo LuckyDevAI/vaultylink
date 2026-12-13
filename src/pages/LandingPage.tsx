@@ -173,6 +173,13 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
+      <section id="come-funziona" aria-labelledby="how-title" className="relative z-10 mx-auto max-w-6xl px-6 py-16">
+        <h2 id="how-title" className="text-center text-3xl font-bold text-foreground">{t('howTitle')}</h2>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[Lock, Heart, Shield, Cloud].map((Icon, index) => <article key={index} className="rounded-xl border border-border bg-card/70 p-5"><Icon className="mb-4 size-6 text-primary" /><p className="font-mono text-xs text-primary">0{index + 1}</p><p className="mt-2 leading-6 text-muted-foreground">{t(`howStep${index + 1}`)}</p></article>)}
+        </div>
+      </section>
+
       {/* Features */}
       <section id="features" className="relative z-10 max-w-6xl mx-auto px-6 py-20">
         <motion.div
@@ -400,8 +407,8 @@ export default function LandingPage() {
                 </a>
                 . all right reserved.
               </p>
-              <a href="mailto:vaultylink@mailcripty.com" className="text-xs text-muted-foreground hover:text-primary transition-colors">
-                Info: vaultylink@mailcripty.com
+              <a href="/support" onClick={(event) => { event.preventDefault(); setView('support'); }} className="text-xs text-muted-foreground transition-colors hover:text-primary">
+                Supporto e ticket
               </a>
             </div>
             <p className="text-xs text-muted-foreground font-mono">

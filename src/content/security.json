@@ -1,8 +1,8 @@
 {
   "title": "Vaulty Link — Sicurezza e crittografia",
   "subtitle": "White paper tecnico · Stato dell’implementazione",
-  "version": "3.0",
-  "pdfPath": "/documents/VaultyLink_Sicurezza_v3_2026-12-13.pdf",
+  "version": "4.0",
+  "pdfPath": "/documents/VaultyLink_Sicurezza_v4_2026-12-13.pdf",
   "infrastructure": {
     "summary": "Database in Unione Europea · Varie Nazioni (eu-west)",
     "scope": "La configurazione del progetto consultata il 20 novembre 2026 indica eu-west (Varie Nazioni) per la regione del database Lovable Cloud. Questa verifica riguarda il database del progetto, non la localizzazione di ogni trattamento effettuato dal servizio.",
@@ -70,7 +70,7 @@
       "id": "segnalazioni",
       "title": "7. Segnalazioni e risposta agli incidenti",
       "paragraphs": [
-        "Per segnalare un possibile problema scrivere a support@vaultylink.com, descrivendo versione, dispositivo, passaggi per riprodurlo e impatto osservato. Non inviare password, PIN, chiavi, token di sessione o archivi personali. Usare esempi privi di dati reali.",
+        "Per segnalare un possibile problema usa il modulo ticket nella pagina Supporto, descrivendo versione, dispositivo, passaggi per riprodurlo e impatto osservato. Non inviare password, PIN, chiavi, token di sessione o archivi personali. Usare esempi privi di dati reali.",
         "Il contatto indicato non equivale a un programma formalizzato di responsible disclosure o bug bounty. Non sono stati verificati tempi garantiti di risposta, un canale cifrato dedicato o una procedura pubblica completa di gestione degli incidenti.",
         "Prima di testare sistemi o dati di altri utenti occorre un’autorizzazione esplicita. Una procedura operativa dovrebbe prevedere valutazione del rischio, contenimento, conservazione delle evidenze, correzione e comunicazioni dovute; questa è una raccomandazione, non la descrizione di un processo già certificato."
       ]
@@ -81,7 +81,7 @@
       "paragraphs": [
         "Priorità: sostituire la chiave account ricostruibile da dati pubblici; eliminare o proteggere la chiave JWK salvata in localStorage; riprogettare la protezione biometrica usando un segreto effettivo; cifrare la coda dell’estensione prima dell’invio. Ogni intervento deve preservare gli archivi esistenti e includere test di migrazione e recupero.",
         "Successivamente: rivalutare derivazione e requisiti password, verificare dipendenze e difese XSS, documentare gestione dei conflitti e backup, svolgere una revisione indipendente e pubblicare una procedura di disclosure. Non sono promesse di interventi già conclusi.",
-        "Riferimenti della lettura: src/hooks/useVault.ts (deriveKey, deriveAccountKey, persistSession, sync); src/hooks/useBiometric.ts (HKDF e WebAuthn); migrazioni di vault_data ed extension_queue; configurazione del progetto consultata per la regione database. Documento versione 3.0, aggiornato il 13 dicembre 2026. Le descrizioni valgono per il codice e la configurazione esaminati e possono cambiare nelle versioni successive."
+        "Riferimenti della lettura: src/hooks/useVault.ts (deriveKey, deriveAccountKey, persistSession, sync); src/hooks/useBiometric.ts (HKDF e WebAuthn); migrazioni di vault_data ed extension_queue; configurazione del progetto consultata per la regione database. Documento versione 4.0, aggiornato il 13 dicembre 2026. Le descrizioni valgono per il codice e la configurazione esaminati e possono cambiare nelle versioni successive."
       ]
     }
   ]

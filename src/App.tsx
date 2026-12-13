@@ -17,6 +17,8 @@ import SitemapPage from "@/pages/SitemapPage";
 import DownloadPage from "@/pages/DownloadPage";
 import SupportPage from "@/pages/SupportPage";
 import SecurityPage from "@/pages/SecurityPage";
+import AccessGate from "@/components/AccessGate";
+import SupportWidget from "@/components/support/SupportWidget";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +30,8 @@ const PATH_TO_VIEW: Record<string, string> = {
   '/terms': 'terms',
   '/eula': 'eula',
   '/auth': 'auth',
+  '/reset-password': 'auth',
+  '/legal': 'terms',
   '/vault': 'vault',
   '/account': 'account',
   '/sitemap': 'sitemap',
@@ -52,10 +56,11 @@ const VIEW_TO_PATH: Record<string, string> = {
 };
 
 const isPasswordRecoveryCallback = () => {
-  if (window.location.pathname !== '/auth') return false;
+  const recoveryPath = window.location.pathname === '/reset-password';
+  if (!recoveryPath && window.location.pathname !== '/auth') return false;
   const query = new URLSearchParams(window.location.search);
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-  return query.get('type') === 'recovery' || hash.get('type') === 'recovery' || query.has('code');
+  return recoveryPath || query.get('type') === 'recovery' || hash.get('type') === 'recovery';
 };
 
 
@@ -96,7 +101,9 @@ const AppRouter = () => {
           return;
         }
         if (view === 'auth' || view === 'landing') {
-          setView('vault');
+          const returnPath = sessionStorage.getItem('vl_auth_return');
+          sessionStorage.removeItem('vl_auth_return');
+          setView(returnPath === '/account' ? 'account' : returnPath === '/admin' ? 'admin' : 'vault');
         }
       } else {
         setCloudUser(false);
@@ -118,15 +125,21 @@ const AppRouter = () => {
     return () => subscription.unsubscribe();
   }, [setCloudUser, setView, view, loadRemoteLang]);
 
+  const completeAuth = () => {
+    const returnPath = sessionStorage.getItem('vl_auth_return');
+    sessionStorage.removeItem('vl_auth_return');
+    setView(returnPath === '/account' ? 'account' : returnPath === '/admin' ? 'admin' : 'vault');
+  };
+
   switch (view) {
     case 'auth':
-      return <AuthPage onBack={() => setView('landing')} onAuth={() => setView('vault')} />;
+      return <AuthPage onBack={() => setView('landing')} onAuth={completeAuth} />;
     case 'vault':
-      return <VaultApp />;
+      return <AccessGate><VaultApp /></AccessGate>;
     case 'admin':
-      return <AdminPage />;
+      return <AccessGate requireAuth><AdminPage /></AccessGate>;
     case 'account':
-      return <AccountPage />;
+      return <AccessGate requireAuth><AccountPage /></AccessGate>;
     case 'privacy':
       return <PrivacyPage />;
     case 'terms':
@@ -152,6 +165,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <AppRouter />
+      <SupportWidget />
     </TooltipProvider>
   </QueryClientProvider>
 );

@@ -23,24 +23,21 @@ async function adminCall(action: string, params: Record<string, unknown> = {}) {
   return data;
 }
 
-export default function AdminPlansTab({ users }: { users: AdminUser[] }) {
+export default function AdminPlansTab({ users, totalUsers }: { users: AdminUser[]; totalUsers: number }) {
   const [planStats, setPlanStats] = useState<PlanStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
 
   const loadPlans = async () => {
     setLoading(true);
     try {
       const data = await adminCall('plan_stats');
       setPlanStats(data);
+      setUnavailable(false);
     } catch (e) {
       toast.error('Errore caricamento piani');
-      // Fallback: show just user count as free
-      setPlanStats({
-        yearly: { count: 0, users: [] },
-        trial: { count: 0, users: [] },
-        lifetime: { count: 0, users: [] },
-        free: { count: users.length },
-      });
+      setUnavailable(true);
+      setPlanStats(null);
     } finally {
       setLoading(false);
     }
@@ -56,6 +53,7 @@ export default function AdminPlansTab({ users }: { users: AdminUser[] }) {
     );
   }
 
+  if (unavailable) return <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive"><p>Dati piani non disponibili. I valori non vengono sostituiti con zero o utenti free presunti.</p><Button variant="outline" className="mt-3 min-h-11" onClick={loadPlans}>Riprova</Button></div>;
   if (!planStats) return null;
 
   const totalPaid = planStats.yearly.count + planStats.lifetime.count;
@@ -146,7 +144,7 @@ export default function AdminPlansTab({ users }: { users: AdminUser[] }) {
           <div>
             <p className="text-xs text-muted-foreground">Tasso conversione</p>
             <p className="text-lg font-bold text-foreground">
-              {users.length > 0 ? Math.round((totalPaid / users.length) * 100) : 0}%
+              {totalUsers > 0 ? Math.round((totalPaid / totalUsers) * 100) : 0}%
             </p>
           </div>
           <div>

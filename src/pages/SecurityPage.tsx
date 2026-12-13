@@ -42,7 +42,7 @@ export default function SecurityPage() {
               <div className="space-y-4">{[content.infrastructure.scope, content.infrastructure.limits, content.infrastructure.certification].map(paragraph => <p key={paragraph} className="text-sm leading-7 text-muted-foreground">{paragraph}</p>)}</div>
             </section>
             <div className="flex flex-wrap gap-4 pb-6">
-              <Button variant="outline" asChild><a href="mailto:support@vaultylink.com">Segnala un problema <ArrowUpRight /></a></Button>
+              <Button variant="outline" asChild><a href="/support">Segnala un problema tramite ticket <ArrowUpRight /></a></Button>
               <Button variant="link" asChild><a href="https://github.com/LuckyDevAI/vaultylink" target="_blank" rel="noopener noreferrer">Sorgenti GitHub <ArrowUpRight /></a></Button>
             </div>
           </article>

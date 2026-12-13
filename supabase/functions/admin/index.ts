@@ -10,6 +10,21 @@ function getStripePeriodEndSeconds(subscription: any): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+async function listAllUsers(supabase: any) {
+  const users: any[] = [];
+  for (let page = 1; page <= 100; page++) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    users.push(...(data?.users ?? []));
+    if (!data?.users || data.users.length < 1000) break;
+  }
+  return users;
+}
+
+async function audit(supabase: any, actorId: string, action: string, target: string | null, details: Record<string, unknown> = {}) {
+  await supabase.from("admin_audit_log").insert({ actor_id: actorId, action, target, details });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -41,30 +56,33 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Check admin role
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", caller.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    if (!roleData) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const { data: roleRows } = await supabase.from("user_roles").select("role").eq("user_id", caller.id);
+    const roles = (roleRows ?? []).map((row) => row.role);
+    const isAdmin = roles.includes("admin");
+    const isStaff = isAdmin || roles.includes("manager");
+    if (!isStaff) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { action, ...params } = await req.json();
+    const actionSchema = z.object({ action: z.enum(["capabilities","list_users","delete_user","delete_vault","set_role","stats","plan_stats","set_plan","send_email","list_tickets","update_ticket","ticket_contact","audit_log","integration_status"]) }).passthrough();
+    const parsedAction = actionSchema.safeParse(await req.json());
+    if (!parsedAction.success) return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { action, ...params } = parsedAction.data;
+    const staffReadActions = ["capabilities","list_users","stats","plan_stats","list_tickets","update_ticket","ticket_contact"];
+    if (!isAdmin && !staffReadActions.includes(action)) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     switch (action) {
+      case "capabilities":
+        return new Response(JSON.stringify({ roles, isAdmin, isStaff }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       case "list_users": {
-        const { data: { users }, error } = await supabase.auth.admin.listUsers({
-          page: params.page || 1,
-          perPage: params.perPage || 50,
-        });
-        if (error) throw error;
+        const page = Math.max(1, Number(params.page) || 1);
+        const perPage = 25;
+        const search = String(params.search ?? "").trim().toLowerCase().slice(0, 200);
+        const allUsers = await listAllUsers(supabase);
+        const filteredUsers = allUsers.filter((user) => !search || user.email?.toLowerCase().includes(search) || user.id === search);
+        const users = filteredUsers.slice((page - 1) * perPage, page * perPage);
 
         // Get vault data metadata
         const { data: vaults } = await supabase
@@ -100,14 +118,20 @@ Deno.serve(async (req) => {
           };
         });
 
-        return new Response(JSON.stringify({ users: enriched }), {
+        return new Response(JSON.stringify({ users: enriched, total: filteredUsers.length, page, perPage }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
       case "delete_user": {
+        const { data: targetRoles } = await supabase.from("user_roles").select("role").eq("user_id", params.user_id);
+        if (targetRoles?.some((row) => row.role === "admin")) {
+          const { count } = await supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin");
+          if ((count ?? 0) <= 1) return new Response(JSON.stringify({ error: "Cannot delete last admin" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
         const { error } = await supabase.auth.admin.deleteUser(params.user_id);
         if (error) throw error;
+        await audit(supabase, caller.id, "delete_user", params.user_id);
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -119,45 +143,47 @@ Deno.serve(async (req) => {
           .delete()
           .eq("user_id", params.user_id);
         if (error) throw error;
+        await audit(supabase, caller.id, "delete_vault", params.user_id);
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
       case "set_role": {
-        if (params.action_type === "add") {
-          const { error } = await supabase
-            .from("user_roles")
-            .upsert({ user_id: params.user_id, role: params.role }, { onConflict: "user_id,role" });
-          if (error) throw error;
-        } else {
-          const { error } = await supabase
-            .from("user_roles")
-            .delete()
-            .eq("user_id", params.user_id)
-            .eq("role", params.role);
-          if (error) throw error;
+        if (!["admin","manager"].includes(params.role) || !["add","remove"].includes(params.action_type)) {
+          return new Response(JSON.stringify({ error: "Invalid role" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
+        const { error } = await callerClient.rpc("admin_set_role", { _user_id: params.user_id, _role: params.role, _grant: params.action_type === "add" });
+        if (error) return new Response(JSON.stringify({ error: error.message }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
       case "stats": {
-        const { data: { users } } = await supabase.auth.admin.listUsers({ perPage: 1000 });
-        const { data: vaults } = await supabase
-          .from("vault_data")
-          .select("encrypted_blob, updated_at");
-
+        const users = await listAllUsers(supabase);
+        const { data: vaults } = await supabase.from("vault_data").select("encrypted_blob, updated_at");
+        const { data: plans } = await supabase.from("user_plans").select("plan,expires_at");
+        const { count: ticketsOpen } = await supabase.from("support_tickets").select("id", { count: "exact", head: true }).in("status", ["open","in_progress"]);
         const totalSize = vaults?.reduce((sum, v) => sum + (v.encrypted_blob?.length || 0), 0) || 0;
-
+        const now = Date.now();
+        const signups = Array.from({ length: 30 }, (_, index) => {
+          const day = new Date(now - (29 - index) * 86400000);
+          const key = day.toISOString().slice(0, 10);
+          return { date: key, users: users.filter((user) => user.created_at?.slice(0, 10) === key).length };
+        });
         return new Response(JSON.stringify({
-          total_users: users?.length || 0,
+          total_users: users.length,
+          new_7d: users.filter((user) => new Date(user.created_at).getTime() >= now - 7 * 86400000).length,
+          new_30d: users.filter((user) => new Date(user.created_at).getTime() >= now - 30 * 86400000).length,
           total_vaults: vaults?.length || 0,
           total_storage_bytes: totalSize,
-          latest_activity: vaults?.sort((a, b) =>
-            new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-          )?.[0]?.updated_at || null,
+          active: plans?.filter((plan) => plan.plan === "yearly" && (!plan.expires_at || new Date(plan.expires_at).getTime() > now)).length || 0,
+          trialing: plans?.filter((plan) => plan.plan === "free" && plan.expires_at && new Date(plan.expires_at).getTime() > now).length || 0,
+          expired: plans?.filter((plan) => plan.plan === "frozen" || (plan.expires_at && new Date(plan.expires_at).getTime() <= now)).length || 0,
+          tickets_open: ticketsOpen || 0,
+          signups,
+          latest_activity: vaults?.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())?.[0]?.updated_at || null,
         }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -173,7 +199,7 @@ Deno.serve(async (req) => {
         const LIFETIME_PRODUCT = "prod_UA4sxOEr0mEKOy";
 
         // Get all users
-        const { data: { users: allUsers } } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+        const allUsers = await listAllUsers(supabase);
         const yearlyUsers: { email: string; subscription_end?: string }[] = [];
         const trialUsers: { email: string; subscription_end?: string }[] = [];
         const lifetimeUsers: { email: string }[] = [];
@@ -218,7 +244,7 @@ Deno.serve(async (req) => {
           }
         }
 
-        const totalUsers = allUsers?.length || 0;
+        const totalUsers = allUsers.length;
         const paidCount = yearlyUsers.length + lifetimeUsers.length;
 
         return new Response(JSON.stringify({
@@ -255,6 +281,7 @@ Deno.serve(async (req) => {
           );
           if (error) throw error;
         }
+        await audit(supabase, caller.id, "set_plan", user_id, { plan, expires_at, auto_renew });
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -334,6 +361,30 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+
+      case "list_tickets": {
+        const { data, error } = await supabase.from("support_tickets").select("id,user_id,sender_name,category,subject,message,platform,status,assigned_to,created_at").order("created_at", { ascending: false }).limit(200);
+        if (error) throw error;
+        return new Response(JSON.stringify({ tickets: data ?? [] }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      case "ticket_contact": {
+        const { data, error } = await supabase.from("support_tickets").select("reply_contact").eq("id", params.ticket_id).maybeSingle();
+        if (error) throw error;
+        await audit(supabase, caller.id, "ticket_contact_revealed", params.ticket_id);
+        return new Response(JSON.stringify({ reply_contact: data?.reply_contact ?? null }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      case "update_ticket": {
+        const { error } = await callerClient.rpc("staff_update_ticket", { _ticket_id: params.ticket_id, _status: params.status });
+        if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      case "audit_log": {
+        const { data, error } = await supabase.from("admin_audit_log").select("id,actor_id,action,target,details,created_at").order("created_at", { ascending: false }).limit(100);
+        if (error) throw error;
+        return new Response(JSON.stringify({ entries: data ?? [] }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      case "integration_status":
+        return new Response(JSON.stringify({ stripe: !!Deno.env.get("STRIPE_SECRET_KEY"), email: !!Deno.env.get("LOVABLE_API_KEY"), apple: "managed_unverified", nativeBilling: false }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
       default:
         return new Response(JSON.stringify({ error: "Unknown action" }), {

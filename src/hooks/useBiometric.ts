@@ -115,6 +115,28 @@ async function aesDecrypt(encrypted: string, key: CryptoKey): Promise<string> {
   return new TextDecoder().decode(plainBuf);
 }
 
+// ── OMNI access gate helpers ──────────────────────────────────────────────────
+export async function hasBiometricEnrollment(): Promise<boolean> {
+  try { return !!(await dbGet(CREDENTIAL_KEY)); } catch { return false; }
+}
+
+export async function verifyBiometricGate(): Promise<boolean> {
+  try {
+    const stored = await dbGet(CREDENTIAL_KEY);
+    if (!stored) return true;
+    const { rawId } = JSON.parse(stored);
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: [{ id: b64ToBuf(rawId), type: 'public-key', transports: ['internal'] }],
+        userVerification: 'required',
+        timeout: 60000,
+      },
+    });
+    return !!assertion;
+  } catch { return false; }
+}
+
 // ── Hook ──────────────────────────────────────────────────────────────────────
 export function useBiometric() {
   const [available, setAvailable] = useState(false);

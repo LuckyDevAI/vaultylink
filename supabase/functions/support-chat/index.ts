@@ -1,53 +1,57 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { convertToModelMessages, type UIMessage } from "npm:ai";
-import { createResponsesCall } from "../_shared/responses.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { z } from "npm:zod@3.25.76";
+import {
+  GatewayError,
+  PaymentRequiredError,
+  RateLimitError,
+  streamResponse,
+} from "npm:@lovable.dev/ai-gateway@0.2.1";
+import type {} from "../_shared/ai-gateway/models.d.ts";
 
-const SYSTEM = `Sei l'assistente clienti ufficiale di Vaulty Link, una cassaforte di link e segnalibri cifrata end-to-end.
-Rispondi nella lingua dell'utente, in modo breve, chiaro e cordiale, con markdown semplice.
-Fatti certi:
-- Crittografia AES-256-GCM lato dispositivo, zero-knowledge: nessuno, nemmeno lo staff, può leggere i link.
-- Sblocco con Master Password, PIN locale o biometria (WebAuthn). La Master Password non è recuperabile.
-- Piano "Solo Locale Lifetime": €49,90 una tantum, dati solo sul dispositivo, nessun cloud.
-- Piano "Cloud Sync": 10 giorni gratis, poi €9,90/anno salvo disdetta; nessun addebito se disdici durante la prova. Alla scadenza l'account va in stato "Frozen" (dati conservati, sync sospesa).
-- Gestione abbonamento dalla pagina Account.
-- Import segnalibri HTML da Chrome/Firefox/Edge/Safari (le cartelle diventano argomenti), export .vlenc cifrato o HTML.
-- Estensione browser per salvare link. App web/PWA, Windows, macOS, Linux, Android: pagina Download.
-- PIN legacy dimenticato nella schermata "Migrazione dati": usa "Non ricordo il PIN — Resetta" e digita RESET (cancella solo i dati locali vecchi).
-- 12 lingue disponibili. Contatto umano: info@vaultylink.com.
-Se non sai qualcosa, non inventare: invita a scrivere a info@vaultylink.com. Non chiedere mai password o PIN.`;
+const LANGS = ["en","zh","hi","es","ar","fr","bn","pt","id","ur","ru","de","ja","mr","vi","te","sw","tr","pa","fil","ta","fa","ko","th","it","pl","uk","nl","ms","he"] as const;
+const requestSchema = z.object({
+  lang: z.enum(LANGS),
+  trap: z.string().max(0).optional(),
+  messages: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string().min(1).max(4000),
+  })).min(1).max(40),
+}).strict();
+
+const SYSTEM = `You are the official Vaulty Link customer assistant. Answer in the requested interface language, briefly and clearly, using simple Markdown.
+Verified product facts:
+- Vaulty Link stores encrypted links and bookmarks locally. Solo Locale keeps data on the device; Cloud Sync stores an encrypted copy online.
+- AES-256-GCM, PIN/master password and local WebAuthn unlock are available. Do not claim that zero-knowledge or E2EE guarantees have been independently certified; direct technical questions to /security.
+- Solo Locale Lifetime costs €49.90 once, has no cloud sync and no renewal.
+- Cloud Sync costs €9.90/year after 10 free days, with a payment method and automatic renewal unless cancelled. No charge if cancelled during the trial.
+- Users manage or cancel subscriptions in Account. Account deletion is available in Account and is distinct from disabling renewal.
+- Browser bookmarks can be imported from HTML; encrypted .vlenc and HTML exports are available. A browser extension and desktop/mobile downloads are listed in Download.
+- Support tickets are available in the Contact support tab for every visitor, without displaying any email address.
+Mandatory bilingual account-deletion clause: "La cancellazione volontaria dell’account è immediata e irreversibile e NON dà diritto ad alcun rimborso, totale o parziale, dell’abbonamento in corso, fatti salvi i diritti inderogabili del consumatore e le regole dello store. / Voluntary account deletion is immediate and irreversible and does NOT entitle you to any full or partial refund of the current subscription, subject to mandatory consumer rights and store rules."
+Never invent features, certifications, server locations, refunds or contact addresses. Never output an email address. Never ask for passwords, PINs, keys, tokens or vault contents. For account-specific actions, direct the user to Account; for human help, direct them to the Contact support tab.`;
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) throw new Error("AI non configurata");
-    const json = (o: unknown, status: number) => new Response(JSON.stringify(o), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const authClient = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "");
-    const { data: claims } = token ? await authClient.auth.getClaims(token) : { data: null };
-    if (!claims?.claims?.sub) return json({ error: "Accesso richiesto" }, 401);
-    const body = await req.json();
-    const raw = body?.messages;
-    if (!Array.isArray(raw) || raw.length === 0 || raw.length > 60) {
-      return new Response(JSON.stringify({ error: "Messaggi non validi" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-    // Rebuild history server-side: only user/assistant turns with plain text; never system turns.
-    const messages: UIMessage[] = [];
-    for (const [i, m] of raw.entries()) {
-      const role = m?.role === "assistant" ? "assistant" : m?.role === "user" ? "user" : null;
-      if (!role) return json({ error: "Messaggi non validi" }, 400);
-      const text = (Array.isArray(m?.parts) ? m.parts : []).filter((p: any) => p?.type === "text" && typeof p.text === "string").map((p: any) => p.text).join("").slice(0, 4000);
-      if (!text) continue;
-      messages.push({ id: `m${i}`, role, parts: [{ type: "text", text }] } as UIMessage);
-    }
-    if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "Messaggi non validi" }, 400);
-    const call = createResponsesCall(req, { baseURL: "https://ai.gateway.lovable.dev/v1", apiKey, model: "openai/gpt-6.1-sol" }, await convertToModelMessages(messages), SYSTEM);
-    const res = await call.response();
-    const headers = new Headers(res.headers);
-    Object.entries(corsHeaders).forEach(([k, v]) => headers.set(k, v));
-    return new Response(res.body, { status: res.status, headers });
-  } catch (e) {
-    return new Response(JSON.stringify({ error: "Errore" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const parsed = requestSchema.safeParse(await req.json());
+    if (!parsed.success) return json({ error: "Invalid request", fields: parsed.error.flatten().fieldErrors }, 400);
+    if (parsed.data.trap !== undefined) return json({ error: "Invalid request" }, 400);
+    const stream = await streamResponse({
+      model: "openai/gpt-6.1-sol",
+      store: false,
+      instructions: `${SYSTEM}\nInterface language code: ${parsed.data.lang}`,
+      input: parsed.data.messages,
+    });
+    return stream.toResponse({ headers: corsHeaders });
+  } catch (error) {
+    if (error instanceof PaymentRequiredError) return json({ error: "AI_CREDITS", useTicket: true }, 402);
+    if (error instanceof RateLimitError) return json({ error: "AI_BUSY", useTicket: true }, 429);
+    if (error instanceof GatewayError) return json({ error: "AI_UNAVAILABLE", useTicket: true }, error.httpStatus || 502);
+    return json({ error: "AI_UNAVAILABLE", useTicket: true }, 500);
   }
 });

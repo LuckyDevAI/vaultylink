@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { LANG_NAMES } from '@/lib/i18n';
 import type { LangCode } from '@/lib/i18n';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -17,11 +18,11 @@ interface AppState {
   loadRemoteLang: () => Promise<void>;
 }
 
-const SUPPORTED: LangCode[] = ['it','en','fr','de','es','pt','ja','zh','ru','ar','tr','ko'];
+const SUPPORTED = Object.keys(LANG_NAMES) as LangCode[];
 
 const stored = localStorage.getItem('vaultlink-lang') as LangCode | null;
 const browserLang = navigator.language.split('-')[0] as LangCode;
-const defaultLang: LangCode = stored || (SUPPORTED.includes(browserLang) ? browserLang : 'it');
+const defaultLang: LangCode = stored && SUPPORTED.includes(stored) ? stored : (SUPPORTED.includes(browserLang) ? browserLang : 'it');
 
 async function persistRemoteLang(lang: LangCode) {
   try {
@@ -39,6 +40,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   lang: defaultLang,
   setLang: (lang) => {
     localStorage.setItem('vaultlink-lang', lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = ['ar','ur','fa','he'].includes(lang) ? 'rtl' : 'ltr';
     set({ lang });
     void persistRemoteLang(lang);
   },

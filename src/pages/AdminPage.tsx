@@ -1,205 +1,64 @@
-import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { Shield, RefreshCw, AlertTriangle, LayoutDashboard, CreditCard, Mail } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCallback, useEffect, useState } from 'react';
+import { Activity, CreditCard, LayoutDashboard, Mail, Settings, Shield, ShieldCheck, TicketCheck, Users } from 'lucide-react';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { supabase } from '@/integrations/supabase/client';
 import { useAppStore } from '@/stores/appStore';
+import { useTranslation } from '@/lib/i18n';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AdminStatsCards from '@/components/admin/AdminStatsCards';
 import AdminPlansTab from '@/components/admin/AdminPlansTab';
 import AdminEmailTab from '@/components/admin/AdminEmailTab';
 import AdminUserTable, { type AdminUser } from '@/components/admin/AdminUserTable';
-import { toast } from 'sonner';
+import AdminSupportTab from '@/components/admin/AdminSupportTab';
+import AdminAuditTab from '@/components/admin/AdminAuditTab';
+import AdminSettingsTab from '@/components/admin/AdminSettingsTab';
 
-interface Stats {
-  total_users: number;
-  total_vaults: number;
-  total_storage_bytes: number;
-  latest_activity: string | null;
-}
-
-async function adminCall(action: string, params: Record<string, unknown> = {}) {
-  const { data, error } = await supabase.functions.invoke('admin', {
-    body: { action, ...params },
-  });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
-  return data;
-}
+interface Stats { total_users: number; total_vaults: number; total_storage_bytes: number; latest_activity: string | null; new_7d: number; new_30d: number; active: number; trialing: number; expired: number; tickets_open: number; signups: { date: string; users: number }[] }
+async function adminCall(action: string, params: Record<string, unknown> = {}) { const { data, error } = await supabase.functions.invoke('admin', { body: { action, ...params } }); if (error) throw error; if (data?.error) throw new Error(data.error); return data; }
+const tabs = ['overview','users','plans','support','audit','email','settings'] as const;
 
 export default function AdminPage() {
-  const { setView } = useAppStore();
+  const { setView, lang } = useAppStore();
+  const { t } = useTranslation(lang);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [total, setTotal] = useState(0);
+  const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [denied, setDenied] = useState(false);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const initialTab = new URLSearchParams(window.location.search).get('tab');
+  const [activeTab, setActiveTab] = useState(tabs.includes(initialTab as typeof tabs[number]) ? initialTab! : 'overview');
+  const isAdmin = roles.includes('admin');
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    setLoading(true); setDenied(false);
     try {
-      const [usersRes, statsRes] = await Promise.all([
-        adminCall('list_users'),
-        adminCall('stats'),
-      ]);
-      setUsers(usersRes.users);
-      setStats(statsRes);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Errore';
-      setError(msg);
-      if (msg === 'Forbidden') {
-        toast.error('Accesso negato: non sei admin');
-        setView('vault');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [setView]);
+      const capabilities = await adminCall('capabilities');
+      setRoles(capabilities.roles);
+      const [usersRes, statsRes] = await Promise.all([adminCall('list_users', { page, search }), adminCall('stats')]);
+      setUsers(usersRes.users); setTotal(usersRes.total); setStats(statsRes);
+    } catch { setDenied(true); }
+    finally { setLoading(false); }
+  }, [page, search]);
+  useEffect(() => { void loadData(); }, [loadData]);
+  const changeTab = (value: string) => { setActiveTab(value); window.history.replaceState(null, '', `/admin?tab=${value}`); };
 
-  useEffect(() => { loadData(); }, [loadData]);
-
-  const handleAction = async (action: string, params: Record<string, unknown>) => {
-    await adminCall(action, params);
-  };
-
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <SiteHeader showBack onBack={() => setView('vault')} />
-
-      <main className="flex-1 max-w-6xl mx-auto w-full p-4 sm:p-6 space-y-6">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <Shield className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-foreground tracking-tight">Admin Dashboard</h1>
-              <p className="text-xs text-muted-foreground">Gestione utenti, vault e statistiche</p>
-            </div>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={loadData}
-            disabled={loading}
-            className="border-border text-foreground gap-1.5"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Aggiorna</span>
-          </Button>
-        </motion.div>
-
-        {error && !loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-center gap-2"
-          >
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            {error}
-          </motion.div>
-        )}
-
-        {loading && !stats ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="flex flex-col items-center gap-3">
-              <RefreshCw className="w-6 h-6 text-primary animate-spin" />
-              <p className="text-sm text-muted-foreground">Caricamento dashboard...</p>
-            </div>
-          </div>
-        ) : (
-          <Tabs defaultValue="overview" className="space-y-5">
-            <TabsList className="bg-secondary border border-border">
-              <TabsTrigger value="overview" className="gap-1.5 text-xs data-[state=active]:bg-card">
-                <LayoutDashboard className="w-3.5 h-3.5" />
-                Panoramica
-              </TabsTrigger>
-              <TabsTrigger value="users" className="gap-1.5 text-xs data-[state=active]:bg-card">
-                <Shield className="w-3.5 h-3.5" />
-                Gestione utenti
-              </TabsTrigger>
-              <TabsTrigger value="plans" className="gap-1.5 text-xs data-[state=active]:bg-card">
-                <CreditCard className="w-3.5 h-3.5" />
-                Piani
-              </TabsTrigger>
-              <TabsTrigger value="email" className="gap-1.5 text-xs data-[state=active]:bg-card">
-                <Mail className="w-3.5 h-3.5" />
-                Email
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="overview" className="space-y-5">
-              {stats && <AdminStatsCards stats={stats} />}
-
-              {/* Quick summary */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25 }}
-                  className="rounded-xl border border-border bg-card p-5"
-                >
-                  <h3 className="text-sm font-semibold text-foreground mb-3">Ultimi utenti registrati</h3>
-                  <div className="space-y-2.5">
-                    {users.slice(0, 5).map(u => (
-                      <div key={u.id} className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-muted-foreground shrink-0">
-                            {u.email[0].toUpperCase()}
-                          </div>
-                          <span className="text-foreground truncate">{u.email}</span>
-                        </div>
-                        <span className="text-muted-foreground shrink-0 ml-2">
-                          {new Date(u.created_at).toLocaleDateString('it-IT')}
-                        </span>
-                      </div>
-                    ))}
-                    {users.length === 0 && (
-                      <p className="text-muted-foreground text-xs">Nessun utente</p>
-                    )}
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="rounded-xl border border-primary/10 bg-primary/5 p-5"
-                >
-                  <div className="flex items-start gap-3">
-                    <AlertTriangle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                    <div className="text-xs text-muted-foreground space-y-1.5">
-                      <p className="font-semibold text-foreground">Crittografia End-to-End</p>
-                      <p>I dati dei vault sono crittografati con AES-256-GCM lato client. Non è possibile leggere i link degli utenti.</p>
-                      <p>Puoi solo visualizzare metadati (dimensione, data aggiornamento) o eliminare i vault.</p>
-                    </div>
-                  </div>
-                </motion.div>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="users">
-              <AdminUserTable users={users} onAction={handleAction} onRefresh={loadData} />
-            </TabsContent>
-
-            <TabsContent value="plans">
-              <AdminPlansTab users={users} />
-            </TabsContent>
-
-            <TabsContent value="email">
-              <AdminEmailTab users={users} />
-            </TabsContent>
-          </Tabs>
-        )}
-      </main>
-      <SiteFooter />
-    </div>
-  );
+  if (denied) return <div className="min-h-screen bg-background"><SiteHeader /><main className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center"><Shield className="size-12 text-destructive" /><h1 className="text-2xl font-bold">{t('adminRestricted')}</h1><Button className="min-h-11" onClick={() => setView('vault')}>Vaulty Link</Button></main></div>;
+  return <div className="flex min-h-screen flex-col bg-background"><SiteHeader showBack onBack={() => setView('vault')} /><main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6"><div className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-foreground">{t('admin')}</h1><p className="text-sm text-muted-foreground">{roles.join(' · ') || '…'}</p></div><Button variant="outline" className="min-h-11" onClick={loadData}><Activity />{t('refresh')}</Button></div>
+    <Tabs value={activeTab} onValueChange={changeTab}><TabsList className="flex h-auto flex-wrap justify-start gap-1"><TabsTrigger className="min-h-11" value="overview"><LayoutDashboard />{t('adminOverview')}</TabsTrigger><TabsTrigger className="min-h-11" value="users"><Users />{t('adminUsers')}</TabsTrigger><TabsTrigger className="min-h-11" value="plans"><CreditCard />{t('adminSubscriptions')}</TabsTrigger><TabsTrigger className="min-h-11" value="support"><TicketCheck />{t('adminSupport')}</TabsTrigger>{isAdmin && <TabsTrigger className="min-h-11" value="audit"><ShieldCheck />{t('adminAudit')}</TabsTrigger>}{isAdmin && <TabsTrigger className="min-h-11" value="email"><Mail />Email</TabsTrigger>}{isAdmin && <TabsTrigger className="min-h-11" value="settings"><Settings />{t('adminSettings')}</TabsTrigger>}</TabsList>
+      {loading && !stats ? <p className="py-16 text-center text-muted-foreground">Vaulty Link…</p> : <>
+        <TabsContent value="overview" className="mt-5 space-y-5">{stats && <><AdminStatsCards stats={stats} /><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{[['Nuovi 7 giorni',stats.new_7d],['Nuovi 30 giorni',stats.new_30d],['Piani attivi',stats.active],['In prova',stats.trialing],['Ticket aperti',stats.tickets_open]].map(([label,value]) => <div key={label} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="text-2xl font-bold text-foreground">{value}</p></div>)}</div><div className="h-72 rounded-xl border border-border bg-card p-4"><h2 className="text-sm font-semibold">Iscrizioni · 30 giorni</h2><ResponsiveContainer width="100%" height="90%"><AreaChart data={stats.signups}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" tickFormatter={value => value.slice(5)} /><YAxis allowDecimals={false} /><Tooltip /><Area type="monotone" dataKey="users" stroke="#0fa968" fill="#0fa96833" /></AreaChart></ResponsiveContainer></div></>}</TabsContent>
+        <TabsContent value="users" className="mt-5"><AdminUserTable users={users} onAction={async (action,params) => { await adminCall(action,params); }} onRefresh={loadData} readOnly={!isAdmin} search={search} onSearch={value => { setSearch(value); setPage(1); }} total={total} page={page} onPage={setPage} /></TabsContent>
+        <TabsContent value="plans" className="mt-5"><AdminPlansTab users={users} totalUsers={total} /></TabsContent>
+        <TabsContent value="support" className="mt-5"><AdminSupportTab /></TabsContent>
+        {isAdmin && <TabsContent value="audit" className="mt-5"><AdminAuditTab /></TabsContent>}
+        {isAdmin && <TabsContent value="email" className="mt-5"><AdminEmailTab users={users} /></TabsContent>}
+        {isAdmin && <TabsContent value="settings" className="mt-5"><AdminSettingsTab /></TabsContent>}
+      </>}
+    </Tabs></main><SiteFooter /></div>;
 }

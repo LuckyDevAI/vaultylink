@@ -14,6 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_log: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          target: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          target?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          target?: string | null
+        }
+        Relationships: []
+      }
       email_send_log: {
         Row: {
           created_at: string
@@ -135,6 +163,83 @@ export type Database = {
         }
         Relationships: []
       }
+      passkey_challenges: {
+        Row: {
+          action: string
+          challenge: string
+          created_at: string
+          expires_at: string
+          id: string
+          rp_id: string
+          used_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          challenge: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          rp_id: string
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          challenge?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          rp_id?: string
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      support_tickets: {
+        Row: {
+          assigned_to: string | null
+          category: string
+          created_at: string
+          id: string
+          message: string
+          platform: string | null
+          reply_contact: string | null
+          sender_name: string
+          status: string
+          subject: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          message: string
+          platform?: string | null
+          reply_contact?: string | null
+          sender_name: string
+          status?: string
+          subject: string
+          user_id?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          message?: string
+          platform?: string | null
+          reply_contact?: string | null
+          sender_name?: string
+          status?: string
+          subject?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -157,6 +262,46 @@ export type Database = {
           id?: string
           metadata?: Json | null
           reason?: string
+        }
+        Relationships: []
+      }
+      user_passkeys: {
+        Row: {
+          counter: number
+          created_at: string
+          credential_id: string
+          device_name: string | null
+          id: string
+          last_used_at: string | null
+          public_key: string
+          rp_id: string
+          transports: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          counter?: number
+          created_at?: string
+          credential_id: string
+          device_name?: string | null
+          id?: string
+          last_used_at?: string | null
+          public_key: string
+          rp_id: string
+          transports?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          counter?: number
+          created_at?: string
+          credential_id?: string
+          device_name?: string | null
+          id?: string
+          last_used_at?: string | null
+          public_key?: string
+          rp_id?: string
+          transports?: NonNullable<Json>
+          user_id?: string
         }
         Relationships: []
       }
@@ -198,6 +343,11 @@ export type Database = {
         Row: {
           id: string
           lang: string
+          no_refund_policy_accepted: boolean
+          onboarding_completed: boolean
+          terms_accepted: boolean
+          terms_accepted_at: string | null
+          terms_version: string | null
           updated_at: string
           user_id: string
         }
@@ -205,12 +355,22 @@ export type Database = {
         Insert: {
           id?: string
           lang?: string
+          no_refund_policy_accepted?: boolean
+          onboarding_completed?: boolean
+          terms_accepted?: boolean
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           id?: string
           lang?: string
+          no_refund_policy_accepted?: boolean
+          onboarding_completed?: boolean
+          terms_accepted?: boolean
+          terms_accepted_at?: string | null
+          terms_version?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -262,6 +422,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_role: {
+        Args: {
+          _grant: boolean
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      delete_own_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_cloud_entitlement: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -270,9 +442,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_staff: { Args: { _user_id: string }; Returns: boolean }
+      staff_update_ticket: {
+        Args: { _status: string; _ticket_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "manager"
       plan_type: "yearly" | "lifetime" | "frozen" | "free"
     }
     CompositeTypes: {
@@ -401,7 +578,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "manager"],
       plan_type: ["yearly", "lifetime", "frozen", "free"],
     },
   },

@@ -8,6 +8,27 @@
       "when": 1797168437273,
       "tag": "0000_vault_data_cloud_entitlement",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797170155350,
+      "tag": "0001_omni_add_manager_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797170179995,
+      "tag": "0002_omni_consent_support_passkeys_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797170197491,
+      "tag": "0003_omni_optimize_rls_policies",
+      "breakpoints": true
     }
   ]
 }

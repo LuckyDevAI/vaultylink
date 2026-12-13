@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, KeyRound, Lock, Mail, MonitorDown, ServerOff, ShieldCheck, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, KeyRound, LifeBuoy, Lock, MonitorDown, ServerOff, ShieldCheck, Sparkles } from 'lucide-react';
 import logoVaulty from '@/assets/logo_vaulty.png';
 import { useAppStore } from '@/stores/appStore';
 
@@ -84,7 +84,7 @@ export default function SiteFooter() {
 
         <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4 text-xs text-muted-foreground md:flex-row md:items-center md:justify-start">
           <div className="flex flex-wrap items-center gap-5">
-            <a href="mailto:info@vaultylink.com" className={link}><Mail className="size-4" /> info@vaultylink.com</a>
+            <a href="/support" onClick={go('support')} className={link}><LifeBuoy className="size-4" /> Supporto e ticket</a>
             <a href="/account" onClick={go('account')} className={link}><Sparkles className="size-4" /> Piani e prezzi</a>
             <a href="/download" onClick={go('download')} className={link}><MonitorDown className="size-4" /> App desktop e Android</a>
             <a href={cloudUser ? '/account' : '/auth'} onClick={go(cloudUser ? 'account' : 'auth')} className={link}>

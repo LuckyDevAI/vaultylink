@@ -10,6 +10,8 @@ import { User, LogOut, CreditCard, Lock, ExternalLink, Shield, Cloud, Crown, Che
 import { toast } from 'sonner';
 import { PLANS } from '@/lib/stripe';
 import { useTranslation } from '@/lib/i18n';
+import AccountSecurityCard from '@/components/AccountSecurityCard';
+import { NO_REFUND_EN, NO_REFUND_IT } from '@/lib/omni';
 
 interface PlanInfo {
   subscribed?: boolean;
@@ -241,10 +243,14 @@ export default function AccountPage() {
                 </Button>
               </Card>
             </div>
+            <div className="rounded-lg border border-border bg-secondary/40 p-4 text-xs leading-5 text-muted-foreground">
+              <p lang="it">{NO_REFUND_IT}</p><p lang="en" className="mt-2">{NO_REFUND_EN}</p>
+              <p className="mt-2"><a href="/terms" className="text-primary underline">Termini / Terms</a>{' · '}<a href="/eula" className="text-primary underline">EULA</a>{' · '}<a href="/privacy" className="text-primary underline">Privacy</a></p>
+            </div>
           </div>
         )}
 
-
+        <AccountSecurityCard onRefresh={refreshPlan} />
 
         <Card className="p-6 bg-card border-border space-y-3">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Vault</p>
