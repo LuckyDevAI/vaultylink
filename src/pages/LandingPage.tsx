@@ -122,7 +122,7 @@ export default function LandingPage() {
 
           <div lang="it" dir="ltr" className="mx-auto max-w-2xl space-y-2">
             <p className="flex items-center justify-center gap-2 text-sm font-medium text-primary"><Globe className="h-4 w-4 shrink-0" />{securityContent.infrastructure.summary}</p>
-            <p className="text-xs leading-5 text-muted-foreground">La sede del database non garantisce che tutti i servizi operino in UE né certifica conformità GDPR.</p>
+            <p className="text-xs leading-5 text-muted-foreground">Useremo server europei. La sola localizzazione non certifica automaticamente la conformità GDPR, che richiede anche misure tecniche, contrattuali e organizzative.</p>
             <Button asChild variant="link" className="h-auto text-sm"><a href="/security#infrastruttura">Server, servizi esterni e limiti della verifica <ChevronRight className="h-4 w-4" /></a></Button>
           </div>
 
