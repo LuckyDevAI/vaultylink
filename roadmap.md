@@ -4,6 +4,7 @@
 - [ ] Collegamento GitHub con nuovo repository: richiede l’azione del proprietario in Project settings → Git; verificare che sia il progetto desiderato, perché questo progetto è Vaulty Link e non Stress Room.
 
 # Documentazione sicurezza
+- [x] Sostituire la dicitura "Database in Unione Europea · Irlanda (eu-west-1)" con "Database in Unione Europea · Varie Nazioni (eu-west)" nella fonte condivisa, rigenerare il white paper come v3 (3 pagine, testo verificato senza tagli), aggiornare versione, data, percorso PDF e descrizione della privacy; home, /security e /privacy controllate su desktop e telefono senza "Irlanda", "eu-west-1", overflow o errori console.
 - [x] Aggiornare sicurezza, Home, privacy e PDF v2 con regione database Irlanda (eu-west-1), distinguendo servizi esterni e certificazioni non verificate; quattro pagine PDF controllate senza tagli o sovrapposizioni, pagine e download verificati su desktop/telefono senza errori né overflow. Nessuna modifica alle protezioni o pubblicazione.
 - [x] Creare PDF e /security con contenuto condiviso e limiti verificati: PDF di 3 pagine controllato integralmente, download e indice funzionanti, navigazione verificata, nessun errore pagina o overflow su telefono. Nessuna modifica alle protezioni e nessuna pubblicazione eseguita.
 

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-background">
       <Seo
         title="Privacy Policy · VaultyLink"
-        description="Dati trattati, archivio locale, database in Irlanda, servizi esterni e limiti della verifica privacy di Vaulty Link."
+        description="Dati trattati, archivio locale, database in Unione Europea, servizi esterni e limiti della verifica privacy di Vaulty Link."
         path="/privacy"
       />
       <SiteHeader showBack onBack={() => setView('landing')} />
