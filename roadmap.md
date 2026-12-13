@@ -1,4 +1,6 @@
 # Adeguamento OMNI
+- [ ] Creare e verificare gli account dedicati approvati: cliente di prova gratuito, revisore Apple e tester Google Play con accesso Cloud di prova non associato a un pagamento; admin principale confermato admin.dev.ai@vaultylink.com. Credenziali solo nel file riservato, mai nel codice o nella memoria.
+- [ ] Aggiornare lo Standard OMNI con richiesta preventiva dell'admin e procedura dei tre account QA/store, senza consensi precompilati o ruoli amministrativi sui revisori.
 - [x] Applicare 30 lingue con RTL, accesso Apple/Google/email, password robusta, recupero e passkey server-side; mantenere separato lo sblocco biometrico locale. Pagine pubbliche e primo accesso verificati nel browser.
 - [x] Aggiungere consenso bloccante versionato, tutorial iniziale rieseguibile e spiegazione pubblica in quattro passaggi.
 - [x] Aggiungere chat AI pubblica con Stop, FAQ e ticket con notifica al proprietario; rimuovere email aziendali dall’interfaccia. Risposta streaming, ticket e notifica verificati.

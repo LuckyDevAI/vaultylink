@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { LANGUAGES, directionFor, canManageRoles, canUseDashboard, canRevokeAdmin, canEnter, trialDaysLeft, missingKeys, translate } from "./omni-core";
+describe("Regole OMNI", () => {
+  it("catalogo di 30 lingue distinte", () => { expect(LANGUAGES.length).toBe(30); expect(new Set(LANGUAGES.map(l => l[0])).size).toBe(30); });
+  it("arabo scritto da destra", () => expect(directionFor("ar")).toBe("rtl"));
+  it("italiano scritto da sinistra", () => expect(directionFor("it")).toBe("ltr"));
+  it("manager può usare dashboard", () => expect(canUseDashboard(["manager"])).toBe(true));
+  it("manager non nomina ruoli", () => expect(canManageRoles(["manager"])).toBe(false));
+  it("admin può nominare manager", () => expect(canManageRoles(["admin"])).toBe(true));
+  it("utente non usa dashboard", () => expect(canUseDashboard(["user"])).toBe(false));
+  it("ultimo admin protetto", () => expect(canRevokeAdmin(true, 1)).toBe(false));
+  it("un secondo admin permette revoca", () => expect(canRevokeAdmin(true, 2)).toBe(true));
+  it("consenso no rimborso obbligatorio", () => expect(canEnter(true, false, "1", "1")).toBe(false));
+  it("consenso termini obbligatorio", () => expect(canEnter(false, true, "1", "1")).toBe(false));
+  it("nuova versione blocca accesso", () => expect(canEnter(true, true, "1", "2")).toBe(false));
+  it("consenso corrente permette accesso", () => expect(canEnter(true, true, "2", "2")).toBe(true));
+  it("prova di 15 giorni", () => expect(trialDaysLeft("2026-12-28T00:00:00Z", Date.parse("2026-12-13T00:00:00Z"))).toBe(15));
+  it("prova scaduta vale zero", () => expect(trialDaysLeft("2026-12-12T00:00:00Z", Date.parse("2026-12-13T00:00:00Z"))).toBe(0));
+  it("fallback non vale come traduzione completa", () => expect(missingKeys({ en: { title: "Title" } }, "ar", ["title"])).toEqual(["title"]));
+  it("fallback inglese se manca lingua", () => expect(translate({ en: { title: "Title" }, it: { title: "Titolo" } }, "ar", "title")).toBe("Title"));
+});
