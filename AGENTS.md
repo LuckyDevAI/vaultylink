@@ -11,3 +11,7 @@
 - Local vault auto-unlock uses the restored auth session independently of subscription checks and cloud pulls, so offline access never grants cloud entitlement.
 - Stripe subscription state is reconciled on account/vault refresh and before expiry actions without webhooks; trials must not produce paid receipts or annual-expiry reminders.
 - Desktop packages are thin Electron shells (electron/main.cjs) loading the live site, packaged outside the project with @electron/packager, so web, auth and billing stay single-source.
+- OMNI translations live in src/lib/omni-i18n.ts for all 30 languages; legacy vault copy stays in src/lib/i18n.ts, and Arabic, Urdu, Persian and Hebrew set RTL on the document.
+- AccessGate owns first-login consent/version, tutorial and optional local biometric gating; server-verified passkeys remain separate from the existing local vault biometric unlock.
+- Admin/manager authorization uses user_roles and has_role/is_staff server-side; admin mutations and ticket-contact reads write admin_audit_log, and admin_set_role protects the final administrator.
+- Support uses the public AI chat plus submit-support-ticket and owner notification; never expose business email addresses in frontend copy, chat responses or legal pages.

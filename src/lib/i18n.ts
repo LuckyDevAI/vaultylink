@@ -1,6 +1,6 @@
 /** Vaulty Link translations: legacy vault copy plus the complete OMNI catalog. */
 import { useEffect } from 'react';
-import { OMNI_T, LANG_NAMES, LANG_FLAGS, RTL_LANGS } from './omni-i18n';
+import { OMNI_T, OMNI_EXTRA, LANG_NAMES, LANG_FLAGS, RTL_LANGS } from './omni-i18n';
 import type { LangCode } from './omni-i18n';
 
 export { LANG_NAMES, LANG_FLAGS, RTL_LANGS };
@@ -244,7 +244,7 @@ const T: Partial<Record<LangCode, TranslationKeys>> = {
 
 export function useTranslation(lang: LangCode) {
   const t = (key: string): string =>
-    T[lang]?.[key] || OMNI_T[lang]?.[key] || T.en?.[key] || OMNI_T.en[key] || T.it?.[key] || OMNI_T.it[key] || key;
+    T[lang]?.[key] || OMNI_T[lang]?.[key] || OMNI_EXTRA[lang]?.[key] || T.en?.[key] || OMNI_T.en[key] || OMNI_EXTRA.en[key] || T.it?.[key] || OMNI_T.it[key] || OMNI_EXTRA.it[key] || key;
   const isRTL = RTL_LANGS.has(lang);
   useEffect(() => {
     document.documentElement.lang = lang;

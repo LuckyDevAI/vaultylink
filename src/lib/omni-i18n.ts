@@ -3068,3 +3068,14 @@ export const OMNI_T: Record<LangCode, Record<string, string>> = {
     "categoryTechnical": "טכני"
   }
 };
+
+export const OMNI_EXTRA: Record<LangCode, Record<string, string>> = {
+  en: { refresh: 'Refresh' }, zh: { refresh: '刷新' }, hi: { refresh: 'रीफ़्रेश' }, es: { refresh: 'Actualizar' },
+  ar: { refresh: 'تحديث' }, fr: { refresh: 'Actualiser' }, bn: { refresh: 'রিফ্রেশ' }, pt: { refresh: 'Atualizar' },
+  id: { refresh: 'Segarkan' }, ur: { refresh: 'تازہ کریں' }, ru: { refresh: 'Обновить' }, de: { refresh: 'Aktualisieren' },
+  ja: { refresh: '更新' }, mr: { refresh: 'रीफ्रेश' }, vi: { refresh: 'Làm mới' }, te: { refresh: 'రిఫ్రెష్' },
+  sw: { refresh: 'Onyesha upya' }, tr: { refresh: 'Yenile' }, pa: { refresh: 'ਤਾਜ਼ਾ ਕਰੋ' }, fil: { refresh: 'I-refresh' },
+  ta: { refresh: 'புதுப்பி' }, fa: { refresh: 'به‌روزرسانی' }, ko: { refresh: '새로고침' }, th: { refresh: 'รีเฟรช' },
+  it: { refresh: 'Aggiorna' }, pl: { refresh: 'Odśwież' }, uk: { refresh: 'Оновити' }, nl: { refresh: 'Vernieuwen' },
+  ms: { refresh: 'Segar semula' }, he: { refresh: 'רענן' },
+};

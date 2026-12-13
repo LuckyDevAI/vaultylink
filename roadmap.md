@@ -1,7 +1,10 @@
-# Audit OMNI
-- [x] Rimuovere dalla Home la frase "Useremo server europei..." e verificarne l'assenza su desktop e mobile; compilazione OK.
-- [x] Controllare la conformità OMNI del codice e dello schema Cloud: esito parziale. Conservati prezzi Lifetime €49,90 e Cloud Sync €9,90/anno con 10 giorni gratuiti. Lacune principali: consenso versionato e tutorial, ticket con notifica al proprietario, eliminazione self-service, ruolo manager e protezione ultimo admin, audit amministrativo, 30 lingue complete, widget supporto globale, email aziendali ancora esposte e overflow mobile di /auth. 21 test superati; nessuna funzione o dato modificato durante l'audit.
-- [ ] Verificare provider Apple/Google, acquisti, ripristino store, biometria nativa e flussi con account temporaneo: richiede configurazioni, credenziali/dispositivi e gli adeguamenti funzionali mancanti; nessuna integrazione simulata.
+# Adeguamento OMNI
+- [x] Applicare 30 lingue con RTL, accesso Apple/Google/email, password robusta, recupero e passkey server-side; mantenere separato lo sblocco biometrico locale. Pagine pubbliche e primo accesso verificati nel browser.
+- [x] Aggiungere consenso bloccante versionato, tutorial iniziale rieseguibile e spiegazione pubblica in quattro passaggi.
+- [x] Aggiungere chat AI pubblica con Stop, FAQ e ticket con notifica al proprietario; rimuovere email aziendali dall’interfaccia. Risposta streaming, ticket e notifica verificati.
+- [x] Completare `/admin` con ruoli admin/manager, utenti, piani, ticket, audit e impostazioni; proteggere l’ultimo admin e limitare il manager a lettura e gestione ticket. Accesso negato agli utenti normali e flusso manager verificati.
+- [x] Aggiungere eliminazione self-service con doppia avvertenza bilingue no-rimborso; account temporaneo e dati associati eliminati e verificati a zero. Nessun account reale modificato.
+- [ ] Verificare con credenziali e dispositivi reali provider Apple/Google, passkey su hardware, acquisti e ripristino store, biometria nativa e deep link dei pacchetti: non simulati nell’anteprima. La protezione dell’ultimo admin richiede una prova dedicata senza rimuovere amministratori reali.
 
 # Audit dipendenze e GitHub
 - [x] Applicare soltanto aggiornamenti compatibili: Capacitor 8.4.3, React Router 6.30.6, vite-plugin-pwa 0.21.2, Vite 5.4.21, Vitest 3.2.7, PostCSS 8.5.23, typescript-eslint 8.75.0 e dipendenze indirette; nessun major forzato o modifica funzionale.
@@ -9,6 +12,7 @@
 - [ ] Collegamento GitHub con nuovo repository: richiede l’azione del proprietario in Project settings → Git; verificare che sia il progetto desiderato, perché questo progetto è Vaulty Link e non Stress Room.
 
 # Documentazione sicurezza
+- [x] Allineare il white paper alla versione 4.0 e al supporto tramite ticket: PDF di 3 pagine controllato integralmente, senza indirizzi email aziendali; copia disponibile nei File.
 - [x] Sostituire la dicitura "Database in Unione Europea · Irlanda (eu-west-1)" con "Database in Unione Europea · Varie Nazioni (eu-west)" nella fonte condivisa, rigenerare il white paper come v3 (3 pagine, testo verificato senza tagli), aggiornare versione, data, percorso PDF e descrizione della privacy; home, /security e /privacy controllate su desktop e telefono senza "Irlanda", "eu-west-1", overflow o errori console.
 - [x] Aggiornare sicurezza, Home, privacy e PDF v2 con regione database Irlanda (eu-west-1), distinguendo servizi esterni e certificazioni non verificate; quattro pagine PDF controllate senza tagli o sovrapposizioni, pagine e download verificati su desktop/telefono senza errori né overflow. Nessuna modifica alle protezioni o pubblicazione.
 - [x] Creare PDF e /security con contenuto condiviso e limiti verificati: PDF di 3 pagine controllato integralmente, download e indice funzionanti, navigazione verificata, nessun errore pagina o overflow su telefono. Nessuna modifica alle protezioni e nessuna pubblicazione eseguita.
@@ -35,8 +39,7 @@
 - [x] Verificare i nuovi invii con test simulati, rimuovere i vecchi file e lasciare il sito non pubblicato.
 
 # Pie di pagina
-- [x] Aggiungere "Apprentice.Technology" al copyright e la riga "Info: vaultylink@mailcripty.com" cliccabile, sia nel piè di pagina compatto sia in quello della landing page; verificato a schermo su desktop.
-- [x] Rendere "Apprentice.Technology" un collegamento a https://apprentice.technology (nuova scheda) in entrambi i piè di pagina; apertura verificata.
+- [x] Collegare "Apprentice.Technology" a https://apprentice.technology e sostituire le email aziendali con la pagina Supporto e ticket.
 
 # Prova Cloud Sync annuale
 - [x] Aggiornare Cloud Sync a €9,90/anno: prezzo Stripe annuale verificato e 9 test superati; controllo visivo non concluso.
