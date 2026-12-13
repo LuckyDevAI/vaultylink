@@ -1,3 +1,8 @@
+# Audit dipendenze e GitHub
+- [x] Applicare soltanto aggiornamenti compatibili: Capacitor 8.4.3, React Router 6.30.6, vite-plugin-pwa 0.21.2, Vite 5.4.21, Vitest 3.2.7, PostCSS 8.5.23, typescript-eslint 8.75.0 e dipendenze indirette; nessun major forzato o modifica funzionale.
+- [x] Ripetere gli audit e verificare compilazione, test e schermate: 21 test superati, build OK, Home/Sicurezza/Download/Supporto controllate senza errori console. Restano 14 avvisi nell’audit completo, inclusi quelli che richiedono major o una catena PWA non compatibile.
+- [ ] Collegamento GitHub con nuovo repository: richiede l’azione del proprietario in Project settings → Git; verificare che sia il progetto desiderato, perché questo progetto è Vaulty Link e non Stress Room.
+
 # Documentazione sicurezza
 - [x] Aggiornare sicurezza, Home, privacy e PDF v2 con regione database Irlanda (eu-west-1), distinguendo servizi esterni e certificazioni non verificate; quattro pagine PDF controllate senza tagli o sovrapposizioni, pagine e download verificati su desktop/telefono senza errori né overflow. Nessuna modifica alle protezioni o pubblicazione.
 - [x] Creare PDF e /security con contenuto condiviso e limiti verificati: PDF di 3 pagine controllato integralmente, download e indice funzionanti, navigazione verificata, nessun errore pagina o overflow su telefono. Nessuna modifica alle protezioni e nessuna pubblicazione eseguita.
